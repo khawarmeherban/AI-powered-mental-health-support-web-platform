@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // User profiles - only accessible by the owner
+    match /users/{userId} {
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Conversations - only accessible by the creator
+    match /conversations/{document=**} {
+      // Create: Any authenticated user
+      allow create: if request.auth != null 
+        && request.resource.data.userId == request.auth.uid;
+      
+      // Read/Write: Only the creator
+      allow read, write, delete: if request.auth != null 
+        && resource.data.userId == request.auth.uid;
+    }
+
+    // Mood entries - only accessible by the creator
+    match /moods/{document=**} {
+      // Create: Any authenticated user
+      allow create: if request.auth != null 
+        && request.resource.data.userId == request.auth.uid;
+      
+      // Read/Write: Only the creator
+      allow read, write, delete: if request.auth != null 
+        && resource.data.userId == request.auth.uid;
+    }
+
+    // Deny all other access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
